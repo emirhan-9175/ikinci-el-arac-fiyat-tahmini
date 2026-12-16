@@ -49,6 +49,11 @@ if st.button("İlanı getir"):
         st.warning("Bu ilan numarası örnek veri dosyamızda bulunamadı.")
     else:
         ilan = eslesen.iloc[0]
+        tramer = ilan.get("tramer_tutari_tl")
+        st.session_state["tramer_girdisi"] = (
+            "" if pd.isna(tramer) else str(int(tramer))
+        )
+
         st.session_state["getirilen_ilan_fiyati"] = float(ilan["fiyat"])
 
         st.session_state["arac_yili"] = int(ilan["model_yili"])
@@ -143,6 +148,15 @@ if hesapla:
             st.info("Eğitim verisinde yakın emsal bulunamadı.")
 
 
+
+
+st.text_input(
+    "Tramer tutarı (TL)",
+    key="tramer_girdisi",
+    placeholder="Örn. 6670",
+    help="Tutar bilinmiyorsa boş bırak. Kayıt yoksa 0 gir.",
+)
+st.caption("Tramer tutarı araç bilgisi olarak gösterilir. Tahmin modeli yıl, kilometre ve motor/paket bilgilerini kullanır.")
 
 st.subheader("Kaporta durumu")
 st.caption("Şemanın üst tarafı aracın önünü gösterir.")
