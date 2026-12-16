@@ -49,6 +49,11 @@ if st.button("İlanı getir"):
         st.warning("Bu ilan numarası örnek veri dosyamızda bulunamadı.")
     else:
         ilan = eslesen.iloc[0]
+        ilan_aciklamasi = ilan.get("aciklama")
+        st.session_state["arac_aciklamasi"] = (
+            "" if pd.isna(ilan_aciklamasi) else str(ilan_aciklamasi)
+        )
+
         tramer = ilan.get("tramer_tutari_tl")
         st.session_state["tramer_girdisi"] = (
             "" if pd.isna(tramer) else str(int(tramer))
@@ -149,6 +154,14 @@ if hesapla:
 
 
 
+
+
+st.text_area(
+    "İlan açıklaması",
+    key="arac_aciklamasi",
+    placeholder="İlan açıklamasını buraya yapıştırabilirsin.",
+    height=140,
+)
 
 st.text_input(
     "Tramer tutarı (TL)",
