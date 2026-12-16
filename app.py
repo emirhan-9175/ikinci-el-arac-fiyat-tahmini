@@ -292,3 +292,14 @@ for satir in PARCA_SATIRLARI:
                     f'margin-bottom:12px">{durum_adi}</div>',
                     unsafe_allow_html=True,
                 )
+
+
+with st.expander("Model performansı"):
+    st.caption("Aralık 2025 Passat verisi · Aynı 2,128 test ilanı")
+    performans = pd.DataFrame([{'Yöntem': 'Referans fiyat', 'Ortalama hata (TL)': 354396}, {'Yöntem': 'Yıl ve kilometre', 'Ortalama hata (TL)': 139805}, {'Yöntem': 'Yıl, kilometre ve motor/paket', 'Ortalama hata (TL)': 104696}]).set_index("Yöntem")
+    st.bar_chart(performans, horizontal=True)
+    st.dataframe(performans, use_container_width=True)
+    st.caption(
+        "Ortalama mutlak hata, tahminlerin ilan fiyatlarından ortalama "
+        "kaç TL saptığını gösterir. Daha küçük değer daha iyi sonuçtur."
+    )
