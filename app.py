@@ -38,6 +38,7 @@ PARCA_DURUMLARI = {
 ilan_no = st.text_input("Kayıtlı ilan numarası")
 
 if st.button("İlanı getir"):
+    st.session_state.pop("getirilen_ilan_fiyati", None)
     ilanlar = pd.read_csv(
         proje / "data" / "ornek_ilanlar.csv",
         dtype={"ilan_id": "string"},
@@ -48,6 +49,8 @@ if st.button("İlanı getir"):
         st.warning("Bu ilan numarası örnek veri dosyamızda bulunamadı.")
     else:
         ilan = eslesen.iloc[0]
+        st.session_state["getirilen_ilan_fiyati"] = float(ilan["fiyat"])
+
         st.session_state["arac_yili"] = int(ilan["model_yili"])
         st.session_state["arac_km"] = int(ilan["km"])
 
@@ -101,6 +104,26 @@ if hesapla:
         arac = pd.DataFrame([{"year": yil, "km": km, "variant": paket}])
         fiyat = np.exp(kayit["model"].predict(arac)[0])
         st.metric("Tahmini ilan fiyatı", f"{fiyat:,.0f}".replace(",", ".") + " TL")
+
+
+        ilan_fiyati = st.session_state.get("getirilen_ilan_fiyati")
+        if ilan_fiyati is not None:
+            ilan_metni = f"{ilan_fiyati:,.0f}".replace(",", ".")
+            st.metric("Satıcının istediği ilan fiyatı", f"{ilan_metni} TL")
+
+            if (
+                yil == st.session_state.get("arac_yili")
+                and km == st.session_state.get("arac_km")
+                and paket == st.session_state.get("arac_paketi")
+            ):
+                fark_metni = f"{abs(fiyat - ilan_fiyati):,.0f}".replace(",", ".")
+                if round(fiyat) == round(ilan_fiyati):
+                    st.caption("Tahmin ve ilan fiyatı aynı.")
+                else:
+                    yon = "altında" if fiyat < ilan_fiyati else "üstünde"
+                    st.caption(f"Model tahmini ilan fiyatının {fark_metni} TL {yon}.")
+            else:
+                st.caption("Tahmin, formdaki güncel araç bilgileriyle hesaplandı.")
 
         egitim_verisi = kayit["emsal_verisi"]
         ayni_yil_paket = egitim_verisi[
