@@ -9,17 +9,82 @@ st.set_page_config(page_title="Passat Fiyat Tahmini")
 st.title("Volkswagen Passat Fiyat Tahmini")
 st.caption("Tahmini ilan fiyatı · Aralık 2025 ilan verisiyle eğitildi")
 
-model_yolu = Path(__file__).parent / "models" / "passat_fiyat_modeli.joblib"
-kayit = joblib.load(model_yolu)
+proje = Path(__file__).parent
+kayit = joblib.load(proje / "models" / "passat_fiyat_modeli.joblib")
+paketler = kayit["motor_paket_secenekleri"]
+
+ilan_no = st.text_input("Kayıtlı ilan numarası")
+
+if st.button("İlanı getir"):
+    ilanlar = pd.read_csv(
+        proje / "data" / "ornek_ilanlar.csv",
+        dtype={"ilan_id": "string"},
+    )
+    eslesen = ilanlar[ilanlar["ilan_id"].str.strip() == ilan_no.strip()]
+
+    if eslesen.empty:
+        st.warning("Bu ilan numarası örnek veri dosyamızda bulunamadı.")
+    else:
+        ilan = eslesen.iloc[0]
+        st.session_state["arac_yili"] = int(ilan["model_yili"])
+        st.session_state["arac_km"] = int(ilan["km"])
+
+        aciklama = str(ilan["aciklama"]).strip().casefold()
+        eslesen_paket = next(
+            (
+                paket for paket in paketler
+                if paket.casefold() == aciklama.split(". ", 1)[0].rstrip(".")
+            ),
+            None,
+        )
+        st.session_state["arac_paketi"] = eslesen_paket
+
+        st.success("İlan bilgileri forma aktarıldı.")
+        if eslesen_paket is None:
+            st.info("Motor ve paketi listeden seçebilirsin.")
 
 with st.form("arac_bilgileri"):
-    yil = st.number_input("Model yılı", min_value=1988, max_value=2025, value=2017)
-    km = st.number_input("Kilometre", min_value=0, value=150_000, step=1_000)
-    paket = st.selectbox("Motor ve paket", kayit["motor_paket_secenekleri"])
+    yil = st.number_input(
+        "Model yılı", min_value=1988, max_value=2025,
+        value=st.session_state.get("arac_yili", 2017),
+    )
+    km = st.number_input(
+        "Kilometre", min_value=0, step=1000,
+        value=st.session_state.get("arac_km", 150_000),
+    )
+
+    kayitli_paket = st.session_state.get("arac_paketi")
+    paket = st.selectbox(
+        "Motor ve paket",
+        paketler,
+        index=paketler.index(kayitli_paket) if kayitli_paket in paketler else None,
+        placeholder="Motor ve paket seç",
+    )
+
     hesapla = st.form_submit_button("Fiyat tahmin et")
 
 if hesapla:
-    arac = pd.DataFrame([{"year": yil, "km": km, "variant": paket}])
-    fiyat = np.exp(kayit["model"].predict(arac)[0])
-    fiyat_metni = f"{fiyat:,.0f}".replace(",", ".")
-    st.metric("Tahmini ilan fiyatı", f"{fiyat_metni} TL")
+    if paket is None:
+        st.warning("Tahmin almak için motor ve paket seç.")
+    else:
+        arac = pd.DataFrame([{"year": yil, "km": km, "variant": paket}])
+        fiyat = np.exp(kayit["model"].predict(arac)[0])
+        st.metric("Tahmini ilan fiyatı", f"{fiyat:,.0f}".replace(",", ".") + " TL")
+
+        egitim_verisi = kayit["emsal_verisi"]
+        ayni_yil_paket = egitim_verisi[
+            (egitim_verisi["year"] == yil)
+            & (egitim_verisi["variant"] == paket)
+        ]
+        yakin_emsal_sayisi = int(
+            ayni_yil_paket["km"].between(km - 20_000, km + 20_000).sum()
+        )
+
+        st.caption(
+            f"Eğitim verisinde aynı yıl ve pakette {len(ayni_yil_paket)} ilan var. "
+            f"Seçilen kilometrenin ±20.000 km çevresinde {yakin_emsal_sayisi} ilan var."
+        )
+
+        if yakin_emsal_sayisi == 0:
+            st.info("Eğitim verisinde yakın emsal bulunamadı.")
+
