@@ -13,6 +13,28 @@ proje = Path(__file__).parent
 kayit = joblib.load(proje / "models" / "passat_fiyat_modeli.joblib")
 paketler = kayit["motor_paket_secenekleri"]
 
+
+PARCA_SATIRLARI = [
+    [("sol_on_camurluk", "Sol ön çamurluk"), ("kaput", "Kaput"),
+     ("sag_on_camurluk", "Sağ ön çamurluk")],
+    [("sol_on_kapi", "Sol ön kapı"), ("tavan", "Tavan"),
+     ("sag_on_kapi", "Sağ ön kapı")],
+    [("sol_arka_kapi", "Sol arka kapı"), None,
+     ("sag_arka_kapi", "Sağ arka kapı")],
+    [("sol_arka_camurluk", "Sol arka çamurluk"), ("bagaj_kapagi", "Bagaj kapağı"),
+     ("sag_arka_camurluk", "Sağ arka çamurluk")],
+]
+
+PARCA_DURUMLARI = {
+    "bilinmiyor": ("Bilinmiyor", "#e5e7eb"),
+    "orijinal": ("Orijinal", "#bbf7d0"),
+    "lokal_boyali": ("Lokal boyalı", "#fef08a"),
+    "boyali": ("Boyalı", "#fed7aa"),
+    "degismis": ("Değişmiş", "#fecaca"),
+}
+
+
+
 ilan_no = st.text_input("Kayıtlı ilan numarası")
 
 if st.button("İlanı getir"):
@@ -39,6 +61,15 @@ if st.button("İlanı getir"):
         )
         st.session_state["arac_paketi"] = eslesen_paket
 
+
+        for satir in PARCA_SATIRLARI:
+            for parca in satir:
+                if parca is not None:
+                    alan, _ = parca
+                    durum = str(ilan.get(alan, "")).strip().lower()
+                    st.session_state[f"kaporta_{alan}"] = (
+                        durum if durum in PARCA_DURUMLARI else "bilinmiyor"
+                    )
         st.success("İlan bilgileri forma aktarıldı.")
         if eslesen_paket is None:
             st.info("Motor ve paketi listeden seçebilirsin.")
@@ -88,3 +119,29 @@ if hesapla:
         if yakin_emsal_sayisi == 0:
             st.info("Eğitim verisinde yakın emsal bulunamadı.")
 
+
+
+st.subheader("Kaporta durumu")
+st.caption("Şemanın üst tarafı aracın önünü gösterir.")
+
+for satir in PARCA_SATIRLARI:
+    for sutun, parca in zip(st.columns(3), satir):
+        if parca is not None:
+            alan, etiket = parca
+            anahtar = f"kaporta_{alan}"
+            st.session_state.setdefault(anahtar, "bilinmiyor")
+
+            with sutun:
+                durum = st.selectbox(
+                    etiket,
+                    list(PARCA_DURUMLARI),
+                    format_func=lambda deger: PARCA_DURUMLARI[deger][0],
+                    key=anahtar,
+                )
+                durum_adi, renk = PARCA_DURUMLARI[durum]
+                st.markdown(
+                    f'<div style="background:{renk};color:#111827;'
+                    f'padding:8px;border-radius:6px;text-align:center;'
+                    f'margin-bottom:12px">{durum_adi}</div>',
+                    unsafe_allow_html=True,
+                )
